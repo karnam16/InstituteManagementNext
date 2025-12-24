@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  batches   Batch[]
+}
+
+model Batch {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  students    Student[]
+  attendance  Attendance[]
+
+  @@index([userId])
+}
+
+model Student {
+  id            String   @id @default(uuid())
+  batchId       String
+  rollNo        Int
+  name          String
+  phone         String?
+  parentPhone   String?
+  email         String?
+  address       String?
+  joinedAt      DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  batch         Batch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  attendance    Attendance[]
+
+  @@unique([batchId, rollNo])
+  @@index([batchId])
+}
+
+model Attendance {
+  id        String   @id @default(uuid())
+  studentId String
+  batchId   String
+  date      DateTime @db.Date
+  status    String
+  markedAt  DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  batch     Batch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, date])
+  @@index([batchId])
+  @@index([date])
+}
